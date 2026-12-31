@@ -1,0 +1,81 @@
+-- Help Desk: Aggregation and Execution Order task
+USE HelpDeskDB;
+
+-- 1. Count all tickets
+SELECT COUNT(*) AS ticket_count
+FROM ticket;
+
+-- 2. Count open tickets
+SELECT COUNT(*) AS open_ticket_count
+FROM ticket
+WHERE status = 'Open';
+
+-- 3. Count different requesters
+SELECT COUNT(DISTINCT requester_id) AS requester_count
+FROM ticket;
+
+-- 4. Tickets per team
+SELECT team_id, COUNT(*) AS ticket_count
+FROM ticket
+GROUP BY team_id
+ORDER BY ticket_count DESC, team_id;
+
+-- 5. MIN and MAX response target (only the two values in the snapshot)
+SELECT MIN(target_response_min) AS min_response, MAX(target_response_min) AS max_response
+FROM ticket_sla
+WHERE sla_id IN (400, 402);
+
+-- 6. Tickets with more than one technician
+SELECT ticket_id, COUNT(*) AS technician_count
+FROM ticket_assignment
+GROUP BY ticket_id
+HAVING COUNT(*) > 1
+ORDER BY ticket_id;
+
+-- 7. High or Critical tickets per team (WHERE filters rows)
+SELECT team_id, COUNT(*) AS ticket_count
+FROM ticket
+WHERE priority IN ('High', 'Critical')
+GROUP BY team_id
+ORDER BY team_id;
+
+-- 8. Teams with more than one ticket (HAVING filters groups)
+SELECT team_id, COUNT(*) AS ticket_count
+FROM ticket
+GROUP BY team_id
+HAVING COUNT(*) > 1
+ORDER BY team_id;
+
+-- 9. Order by the alias
+SELECT team_id, COUNT(*) AS ticket_count
+FROM ticket
+GROUP BY team_id
+ORDER BY ticket_count DESC, team_id;
+
+-- 10a. Filter in WHERE: team 10 only
+SELECT tm.team_id, COUNT(t.ticket_id) AS open_ticket_count
+FROM team tm
+LEFT JOIN ticket t ON t.team_id = tm.team_id
+WHERE t.status = 'Open'
+GROUP BY tm.team_id
+ORDER BY tm.team_id;
+
+-- 10b. Filter in ON: teams 10, 11 and 12
+SELECT tm.team_id, COUNT(t.ticket_id) AS open_ticket_count
+FROM team tm
+LEFT JOIN ticket t ON t.team_id = tm.team_id AND t.status = 'Open'
+GROUP BY tm.team_id
+ORDER BY tm.team_id;
+
+-- 11. Top two teams (SQL Server uses TOP)
+SELECT TOP 2 team_id, COUNT(*) AS ticket_count
+FROM ticket
+GROUP BY team_id
+ORDER BY ticket_count DESC, team_id;
+
+-- 12. Corrected query
+-- Wrong: WHERE ticket_count > 1  (the alias and the count do not exist yet)
+SELECT t.team_id, COUNT(*) AS ticket_count
+FROM ticket t
+GROUP BY t.team_id
+HAVING COUNT(*) > 1;
